@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import test from 'node:test';
-import { verifyMercadoPagoSignature } from '../src/payments/mercado-pago.ts';
+import {
+  buildMercadoPagoPreferenceItems,
+  verifyMercadoPagoSignature,
+} from '../src/payments/mercado-pago.ts';
 
 const secret = 'local-test-webhook-secret';
 const paymentId = '123456789';
@@ -48,5 +51,36 @@ test('rejects invalid signatures and malformed signature headers', () => {
       secret,
     }),
     false
+  );
+});
+
+test('preference item amounts preserve cart, coupon discount, and shipping total', () => {
+  const items = buildMercadoPagoPreferenceItems(
+    [
+      { productId: 1, name: 'Óleo', quantity: 3, unitPriceCents: 101, lineTotalCents: 303 },
+      { productId: 2, name: 'Sérum', quantity: 1, unitPriceCents: 500, lineTotalCents: 500 },
+    ],
+    80,
+    2400
+  );
+  const totalCents = items.reduce(
+    (sum, item) => sum + Math.round(item.unit_price * 100) * item.quantity,
+    0
+  );
+
+  assert.equal(totalCents, 3123);
+  assert.equal(items.filter((item) => item.id === '1').reduce((sum, item) => sum + item.quantity, 0), 3);
+  assert.equal(items.at(-1)?.id, 'shipping');
+});
+
+test('rejects invalid preference discounts', () => {
+  assert.throws(
+    () =>
+      buildMercadoPagoPreferenceItems(
+        [{ productId: 1, name: 'Óleo', quantity: 1, unitPriceCents: 100, lineTotalCents: 100 }],
+        101,
+        0
+      ),
+    /Valores inválidos/
   );
 });

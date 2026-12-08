@@ -3,7 +3,11 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import helmet from 'helmet';
 import { hashPassword, verifyScryptPassword } from './src/auth/password.ts';
-import { verifyMercadoPagoSignature } from './src/payments/mercado-pago.ts';
+import {
+  buildMercadoPagoPreferenceItems,
+  verifyMercadoPagoSignature,
+  type MercadoPagoPreferenceLine,
+} from './src/payments/mercado-pago.ts';
 import {
   bottleFromEmptyAdmin,
   attachPaymentId,
@@ -37,6 +41,8 @@ const APP_MODE: 'storefront' | 'admin' | 'full' =
     : 'full';
 
 const SESSION_SECRET = process.env.SESSION_SECRET?.trim() ?? '';
+const STOREFRONT_URL = 'https://jardim-de-khemi-loja.vercel.app';
+const MAX_PRODUCT_IMAGE_LENGTH = 400_000;
 
 const TOKEN_TTL_MS = 1000 * 60 * 60 * 8; // 8 hours
 
@@ -133,6 +139,21 @@ function sanitizeHttpUrl(raw: string): string {
     return parsed.toString();
   } catch {
     return '';
+  }
+}
+
+function isValidProductImageUrl(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > MAX_PRODUCT_IMAGE_LENGTH) return false;
+  const image = value.trim();
+  if (!image) return true;
+  if (image.startsWith('data:')) {
+    return /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(image);
+  }
+  try {
+    const url = new URL(image);
+    return url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
   }
 }
 
@@ -273,8 +294,10 @@ function createRateLimiter(options: { windowMs: number; max: number; message: st
 
 async function createMercadoPagoPreference(params: {
   orderCode: string;
-  itemsSummary: string;
-  totalCents: number;
+  items: MercadoPagoPreferenceLine[];
+  discountCents: number;
+  shippingCents: number;
+  couponCode: string | null;
   customerName: string;
   customerEmail: string;
 }): Promise<{ preferenceId?: string; initPoint?: string }> {
@@ -283,59 +306,64 @@ async function createMercadoPagoPreference(params: {
     return {};
   }
 
-  try {
-    const resp = await fetch('https://api.mercadopago.com/checkout/preferences', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
+  const resp = await fetch('https://api.mercadopago.com/checkout/preferences', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      items: buildMercadoPagoPreferenceItems(
+        params.items,
+        params.discountCents,
+        params.shippingCents
+      ),
+      payer: {
+        name: params.customerName.slice(0, 80),
+        email: params.customerEmail || undefined,
       },
-      body: JSON.stringify({
-        items: [
-          {
-            id: params.orderCode,
-            title: `Jardim de Khemi · Pedido ${params.orderCode}`,
-            description: params.itemsSummary.slice(0, 250),
-            quantity: 1,
-            unit_price: Number((params.totalCents / 100).toFixed(2)),
-            currency_id: 'BRL',
-          },
-        ],
-        payer: {
-          name: params.customerName.slice(0, 80),
-          email: params.customerEmail || undefined,
-        },
-        external_reference: params.orderCode,
-        statement_descriptor: 'JARDIM DE KHEMI',
-        notification_url: getMercadoPagoNotificationUrl(),
-      }),
-      signal: AbortSignal.timeout(6000),
-    });
+      external_reference: params.orderCode,
+      statement_descriptor: 'JARDIM DE KHEMI',
+      notification_url: getMercadoPagoNotificationUrl(),
+      back_urls: {
+        success: `${STOREFRONT_URL}/?payment=success&order=${encodeURIComponent(params.orderCode)}`,
+        pending: `${STOREFRONT_URL}/?payment=pending&order=${encodeURIComponent(params.orderCode)}`,
+        failure: `${STOREFRONT_URL}/?payment=failure&order=${encodeURIComponent(params.orderCode)}`,
+      },
+      auto_return: 'approved',
+      additional_info: params.couponCode ? `Cupom aplicado: ${params.couponCode}` : undefined,
+    }),
+    signal: AbortSignal.timeout(8000),
+  });
 
-    if (!resp.ok) {
-      console.warn(`Mercado Pago preference warning: HTTP ${resp.status}`);
-      return {};
-    }
-
-    const data = (await resp.json()) as { id?: string; init_point?: string };
-    return {
-      preferenceId: typeof data.id === 'string' ? data.id : undefined,
-      initPoint: typeof data.init_point === 'string' ? sanitizeHttpUrl(data.init_point) : undefined,
-    };
-  } catch {
-    console.warn('Mercado Pago API indisponível no momento; usando fallback configurado.');
-    return {};
+  if (!resp.ok) {
+    console.warn(`Mercado Pago preference failed with HTTP ${resp.status}.`);
+    throw new Error('Não foi possível iniciar o checkout Mercado Pago.');
   }
+  const data = (await resp.json()) as { id?: string; init_point?: string };
+  const initPoint =
+    typeof data.init_point === 'string' ? sanitizeHttpUrl(data.init_point) : undefined;
+  if (!data.id || !initPoint) {
+    throw new Error('Resposta incompleta do Mercado Pago ao criar checkout.');
+  }
+  return { preferenceId: data.id, initPoint };
 }
 
-function getMercadoPagoNotificationUrl(): string | undefined {
+function getMercadoPagoNotificationUrl(): string {
   const configured = process.env.MERCADO_PAGO_WEBHOOK_URL?.trim();
-  if (configured) return sanitizeHttpUrl(configured) || undefined;
-  const hostname = process.env.RENDER_EXTERNAL_HOSTNAME?.trim();
+  if (configured) {
+    const safeUrl = sanitizeHttpUrl(configured);
+    if (!safeUrl.startsWith('https://')) {
+      throw new Error('MERCADO_PAGO_WEBHOOK_URL precisa ser uma URL HTTPS válida.');
+    }
+    return safeUrl;
+  }
+  const hostname =
+    process.env.VERCEL_URL?.trim() || process.env.RENDER_EXTERNAL_HOSTNAME?.trim();
   if (hostname && /^[a-z\d.-]+$/i.test(hostname)) {
     return `https://${hostname}/api/webhooks/mercadopago`;
   }
-  return undefined;
+  return `${STOREFRONT_URL}/api/webhooks/mercadopago`;
 }
 
 async function createMercadoPagoPixPayment(params: {
@@ -435,7 +463,7 @@ export async function createApp(): Promise<express.Express> {
     next();
   });
 
-  app.use(express.json({ limit: '256kb' }));
+  app.use(express.json({ limit: '1mb' }));
 
   const authLimiter = createRateLimiter({
     windowMs: 15 * 60 * 1000,
@@ -446,6 +474,11 @@ export async function createApp(): Promise<express.Express> {
     windowMs: 10 * 60 * 1000,
     max: 25,
     message: 'Limite temporário de pedidos atingido. Aguarde alguns instantes.',
+  });
+  const orderStatusLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 60,
+    message: 'Muitas consultas de pedido. Aguarde alguns instantes.',
   });
   const funnelLimiter = createRateLimiter({
     windowMs: 60 * 1000,
@@ -475,6 +508,31 @@ export async function createApp(): Promise<express.Express> {
     } catch (error) {
       console.error('Catalog query failed:', error);
       res.status(500).json({ error: 'Falha ao carregar catálogo.' });
+    }
+  });
+
+  app.get('/api/orders/:code', orderStatusLimiter, async (req, res) => {
+    const rawCode = req.params.code;
+    const orderCode = Array.isArray(rawCode) ? rawCode[0] : rawCode;
+    if (!orderCode || !/^KHM-[A-Z0-9]+-[A-F0-9]{6}$/.test(orderCode)) {
+      res.status(404).json({ error: 'Pedido não encontrado.' });
+      return;
+    }
+    try {
+      const result = await pool.query<{ status: string }>(
+        'SELECT status FROM orders WHERE order_code=$1',
+        [orderCode]
+      );
+      const order = result.rows[0];
+      if (!order) {
+        res.status(404).json({ error: 'Pedido não encontrado.' });
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ orderCode, status: order.status });
+    } catch (error) {
+      console.error('Order status lookup failed:', error);
+      res.status(500).json({ error: 'Falha ao consultar o pedido.' });
     }
   });
 
@@ -624,23 +682,40 @@ export async function createApp(): Promise<express.Express> {
       const effectivePixKey = storeSettings.pixKey.trim();
 
       let pixCode: string | undefined;
+      let pixFallback = false;
       if (paymentMethod === 'PIX' && hasMercadoPagoAccess) {
+        let mpPayment: { paymentId: string; pixCode: string } | undefined;
         try {
-          const mpPayment = await createMercadoPagoPixPayment({
+          mpPayment = await createMercadoPagoPixPayment({
             orderCode: receipt.orderCode,
             totalCents: receipt.totalCents,
             customerName: receipt.customerName,
             customerEmail: safeEmail,
           });
+        } catch (error) {
+          console.warn('Mercado Pago PIX creation failed; checking static PIX fallback.');
+          if (!effectivePixKey) {
+            console.error('Static PIX fallback is not configured.', error);
+            await cancelPendingCheckout(receipt.orderCode);
+            res.status(502).json({ error: 'Não foi possível gerar o pagamento PIX.' });
+            return;
+          }
+          pixCode = buildPixBrCode({
+            pixKey: effectivePixKey,
+            receiverName: storeSettings.pixReceiverName,
+            city: storeSettings.pixCity,
+            amountCents: receipt.totalCents,
+            txId: receipt.orderCode,
+          });
+          pixFallback = true;
+        }
+        if (mpPayment) {
           if (!(await attachPaymentId(receipt.orderCode, mpPayment.paymentId))) {
-            throw new Error('Não foi possível vincular o PIX ao pedido.');
+            await cancelPendingCheckout(receipt.orderCode);
+            res.status(502).json({ error: 'Não foi possível vincular o pagamento ao pedido.' });
+            return;
           }
           pixCode = mpPayment.pixCode;
-        } catch (error) {
-          console.error('Mercado Pago PIX creation failed:', error);
-          await cancelPendingCheckout(receipt.orderCode);
-          res.status(502).json({ error: 'Não foi possível gerar o pagamento PIX.' });
-          return;
         }
       } else if (paymentMethod === 'PIX') {
         pixCode = buildPixBrCode({
@@ -655,16 +730,28 @@ export async function createApp(): Promise<express.Express> {
       let mercadoPagoRef: string | undefined;
       let mercadoPagoUrl: string | undefined;
       if (paymentMethod === 'MERCADO_PAGO') {
-        const itemsSummary = receipt.items.map((i) => `${i.quantity}x ${i.name}`).join(', ');
-        const mpResult = await createMercadoPagoPreference({
-          orderCode: receipt.orderCode,
-          itemsSummary,
-          totalCents: receipt.totalCents,
-          customerName: receipt.customerName,
-          customerEmail: safeEmail,
-        });
-        mercadoPagoRef = mpResult.preferenceId;
-        mercadoPagoUrl = mpResult.initPoint || sanitizeHttpUrl(storeSettings.mercadoPagoUrl) || undefined;
+        if (hasMercadoPagoAccess) {
+          try {
+            const mpResult = await createMercadoPagoPreference({
+              orderCode: receipt.orderCode,
+              items: receipt.items,
+              discountCents: receipt.discountCents,
+              shippingCents: receipt.shippingCents,
+              couponCode: receipt.couponCode,
+              customerName: receipt.customerName,
+              customerEmail: safeEmail,
+            });
+            mercadoPagoRef = mpResult.preferenceId;
+            mercadoPagoUrl = mpResult.initPoint;
+          } catch (error) {
+            console.error('Mercado Pago preference creation failed:', error);
+            await cancelPendingCheckout(receipt.orderCode);
+            res.status(502).json({ error: 'Não foi possível iniciar o checkout Mercado Pago.' });
+            return;
+          }
+        } else {
+          mercadoPagoUrl = sanitizeHttpUrl(storeSettings.mercadoPagoUrl) || undefined;
+        }
         if (!mercadoPagoUrl) {
           await cancelPendingCheckout(receipt.orderCode);
           res.status(502).json({ error: 'Não foi possível iniciar o checkout Mercado Pago.' });
@@ -686,6 +773,7 @@ export async function createApp(): Promise<express.Express> {
         receipt: {
           ...receipt,
           pixCode,
+          pixFallback,
           pixKeyConfigured,
           mercadoPagoRef,
           mercadoPagoUrl,
@@ -975,6 +1063,7 @@ export async function createApp(): Promise<express.Express> {
       restockQty,
       badge,
       imageKey,
+      imageUrl,
     } = req.body ?? {};
 
     if (typeof name !== 'string' || name.trim().length < 2) {
@@ -987,6 +1076,10 @@ export async function createApp(): Promise<express.Express> {
     }
     if (typeof priceCents !== 'number' || !Number.isFinite(priceCents) || priceCents < 0) {
       res.status(400).json({ error: 'Preço inválido.' });
+      return;
+    }
+    if (imageUrl !== undefined && !isValidProductImageUrl(imageUrl)) {
+      res.status(400).json({ error: 'URL de imagem inválida ou arquivo muito grande.' });
       return;
     }
 
@@ -1008,6 +1101,7 @@ export async function createApp(): Promise<express.Express> {
           : 0,
       badge: typeof badge === 'string' ? badge : undefined,
       imageKey: ALLOWED_IMAGE_KEYS.has(imageKey) ? imageKey : 'elixir_oil',
+      imageUrl: typeof imageUrl === 'string' ? imageUrl.trim() : undefined,
     });
     res.status(201).json({ product: created });
   });
@@ -1047,6 +1141,7 @@ export async function createApp(): Promise<express.Express> {
       restockQty,
       badge,
       featured,
+      imageUrl,
     } = req.body ?? {};
     if (
       priceCents !== undefined &&
@@ -1080,6 +1175,10 @@ export async function createApp(): Promise<express.Express> {
       res.status(400).json({ error: 'Categoria inválida.' });
       return;
     }
+    if (imageUrl !== undefined && !isValidProductImageUrl(imageUrl)) {
+      res.status(400).json({ error: 'URL de imagem inválida ou arquivo muito grande.' });
+      return;
+    }
 
     const updated = await updateProductAdmin(id, {
       name: typeof name === 'string' ? name : undefined,
@@ -1093,6 +1192,7 @@ export async function createApp(): Promise<express.Express> {
       restockQty,
       badge,
       featured,
+      imageUrl: typeof imageUrl === 'string' ? imageUrl.trim() : undefined,
     });
     if (!updated) {
       res.status(404).json({ error: 'Produto não encontrado.' });

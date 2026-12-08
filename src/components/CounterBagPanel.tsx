@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import {
   CheckCircle2,
   Copy,
@@ -60,6 +61,29 @@ export function CounterBagPanel({
   const [couponFeedback, setCouponFeedback] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [copiedPix, setCopiedPix] = useState(false);
+  const [pixQrCodeUrl, setPixQrCodeUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!receipt?.pixCode) {
+      setPixQrCodeUrl(null);
+      return;
+    }
+    QRCode.toDataURL(receipt.pixCode, {
+      errorCorrectionLevel: 'M',
+      margin: 2,
+      width: 240,
+    })
+      .then((url) => {
+        if (active) setPixQrCodeUrl(url);
+      })
+      .catch(() => {
+        if (active) setPixQrCodeUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [receipt?.pixCode]);
 
   const lineItems = cart
     .map((ci) => {
@@ -202,8 +226,15 @@ export function CounterBagPanel({
         {receipt.pixCode && (
           <div className="space-y-2.5 pb-3 border-b border-[#101D14]/15 dark:border-[#E8CC86]/25">
             <span className="font-mono text-xs font-semibold block text-[#101D14] dark:text-[#F5F2EA]">
-              PIX Copia e Cola (Aprovação Imediata)
+              PIX · Escaneie ou copie o código
             </span>
+            {pixQrCodeUrl && (
+              <img
+                src={pixQrCodeUrl}
+                alt={`QR Code PIX do pedido ${receipt.orderCode}`}
+                className="mx-auto w-60 h-60 rounded-md bg-white p-2"
+              />
+            )}
             <p className="font-mono text-[11px] break-all p-2.5 rounded-md bg-[#F7F4EC] dark:bg-[#0B120E] border border-[#101D14]/15 dark:border-[#E8CC86]/20 text-[#2E4033] dark:text-[#C7D4C9]">
               {receipt.pixCode}
             </p>
@@ -215,6 +246,16 @@ export function CounterBagPanel({
               <Copy className="w-4 h-4" />
               <span>{copiedPix ? 'Código PIX Copiado' : 'Copiar Código PIX'}</span>
             </button>
+            {receipt.pixFallback && (
+              <p className="text-[11px] font-medium text-[#6A4B12] dark:text-[#E8CC86]">
+                PIX alternativo pela chave estática; a confirmação pode exigir validação manual.
+              </p>
+            )}
+            {!receipt.pixFallback && receipt.status !== 'Pago' && (
+              <p className="text-[11px] text-[#2E4033] dark:text-[#C7D4C9]">
+                Aguardando confirmação do pagamento. Esta tela atualiza automaticamente.
+              </p>
+            )}
             {receipt.pixKeyConfigured === false && (
               <p className="text-[11px] font-medium text-[#6A4B12] dark:text-[#E8CC86]">
                 Configure sua Chave PIX oficial em /admin para receber direto na sua conta.

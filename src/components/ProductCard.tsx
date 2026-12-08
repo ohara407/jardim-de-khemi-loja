@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Eye, Plus, Check } from 'lucide-react';
-import { PRODUCT_IMAGE_MAP } from '../data/assetMap';
+import { getProductImage } from '../data/assetMap';
 import type { Product } from '../types';
 import { formatBRL } from '../utils/format';
 
@@ -20,7 +20,7 @@ export function ProductCard({
   onAddToBag,
 }: ProductCardProps) {
   const [imgError, setImgError] = useState(false);
-  const imgSrc = PRODUCT_IMAGE_MAP[product.imageKey];
+  const imgSrc = getProductImage(product);
   const outOfStock = product.stock <= 0;
 
   return (

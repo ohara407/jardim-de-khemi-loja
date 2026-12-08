@@ -42,6 +42,7 @@ interface ProductRow extends QueryResultRow {
   terpenes: string;
   description: string;
   image_key: ImageKey;
+  image_url: string;
   model_type: Model3DType;
   featured: boolean;
   sort_order: number;
@@ -65,6 +66,7 @@ const mapProduct = (row: ProductRow): Product => ({
   terpenes: row.terpenes,
   description: row.description,
   imageKey: row.image_key,
+  imageUrl: row.image_url ?? '',
   modelType: row.model_type,
   featured: Boolean(row.featured),
   sortOrder: Number(row.sort_order),
@@ -97,7 +99,7 @@ export async function initializeDatabase(): Promise<void> {
         applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `);
-    for (const version of ['001_initial', '002_customer_email']) {
+    for (const version of ['001_initial', '002_customer_email', '003_product_image_url']) {
       const migration = await client.query('SELECT 1 FROM schema_migrations WHERE version = $1', [
         version,
       ]);
@@ -283,6 +285,7 @@ type ProductUpdates = {
   restockQty?: number;
   badge?: string;
   featured?: boolean;
+  imageUrl?: string;
 };
 
 export async function updateProductAdmin(
@@ -299,8 +302,8 @@ export async function updateProductAdmin(
       `UPDATE products SET
         name=$1, subtitle=$2, category=$3, volume_label=$4, description=$5,
         price_cents=$6, stock=$7, bottle_stock=$8, restock_qty=$9, badge=$10,
-        featured=$11, updated_at=NOW()
-       WHERE id=$12`,
+        featured=$11, image_url=$12, updated_at=NOW()
+       WHERE id=$13`,
       [
         typeof updates.name === 'string' && updates.name.trim()
           ? updates.name.trim().slice(0, 80)
@@ -329,6 +332,7 @@ export async function updateProductAdmin(
           : existing.restock_qty,
         typeof updates.badge === 'string' ? updates.badge.trim().slice(0, 32) : existing.badge,
         typeof updates.featured === 'boolean' ? updates.featured : existing.featured,
+        updates.imageUrl ?? existing.image_url ?? '',
         id,
       ]
     );
@@ -369,6 +373,7 @@ export async function createProductAdmin(input: {
   restockQty: number;
   badge?: string;
   imageKey?: ImageKey;
+  imageUrl?: string;
 }): Promise<Product> {
   const cleanName = input.name.trim().slice(0, 80);
   const baseSlug =
@@ -385,8 +390,8 @@ export async function createProductAdmin(input: {
     const inserted = await client.query<ProductRow>(
       `INSERT INTO products (
         slug,name,subtitle,category,price_cents,stock,bottle_stock,restock_qty,badge,
-        coa_batch,thc_cbd_ratio,volume_label,terpenes,description,image_key,model_type,featured,sort_order
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'dropper',TRUE,$16)
+        coa_batch,thc_cbd_ratio,volume_label,terpenes,description,image_url,image_key,model_type,featured,sort_order
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'dropper',TRUE,$17)
       RETURNING *`,
       [
         `${baseSlug}-${crypto.randomInt(100, 999)}-${crypto.randomBytes(3).toString('hex')}`,
@@ -406,6 +411,7 @@ export async function createProductAdmin(input: {
           0,
           600
         ),
+        input.imageUrl ?? '',
         input.imageKey ?? 'elixir_oil',
         (maxOrder.rows[0]?.m ?? 0) + 1,
       ]

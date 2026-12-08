@@ -1,5 +1,94 @@
 import crypto from 'node:crypto';
 
+export interface MercadoPagoPreferenceLine {
+  productId: number;
+  name: string;
+  quantity: number;
+  unitPriceCents: number;
+  lineTotalCents: number;
+}
+
+export interface MercadoPagoPreferenceItem {
+  id: string;
+  title: string;
+  quantity: number;
+  unit_price: number;
+  currency_id: 'BRL';
+}
+
+export function buildMercadoPagoPreferenceItems(
+  lines: MercadoPagoPreferenceLine[],
+  discountCents: number,
+  shippingCents: number
+): MercadoPagoPreferenceItem[] {
+  const subtotalCents = lines.reduce((sum, line) => sum + line.lineTotalCents, 0);
+  if (
+    subtotalCents <= 0 ||
+    lines.some(
+      (line) =>
+        !Number.isInteger(line.productId) ||
+        !Number.isInteger(line.quantity) ||
+        line.quantity < 1 ||
+        !Number.isInteger(line.unitPriceCents) ||
+        line.unitPriceCents < 0 ||
+        line.lineTotalCents !== line.quantity * line.unitPriceCents
+    ) ||
+    !Number.isInteger(discountCents) ||
+    discountCents < 0 ||
+    discountCents > subtotalCents ||
+    !Number.isInteger(shippingCents) ||
+    shippingCents < 0
+  ) {
+    throw new Error('Valores inválidos para preferência Mercado Pago.');
+  }
+
+  let allocatedDiscount = 0;
+  const items = lines.flatMap((line, index) => {
+    const lineDiscount =
+      index === lines.length - 1
+        ? discountCents - allocatedDiscount
+        : Math.floor((discountCents * line.lineTotalCents) / subtotalCents);
+    allocatedDiscount += lineDiscount;
+
+    const discountPerUnit = Math.floor(lineDiscount / line.quantity);
+    const discountedUnits = lineDiscount % line.quantity;
+    const baseUnitPriceCents = line.unitPriceCents - discountPerUnit;
+    const entries: MercadoPagoPreferenceItem[] = [];
+    const regularUnits = line.quantity - discountedUnits;
+
+    if (regularUnits > 0) {
+      entries.push({
+        id: String(line.productId),
+        title: line.name,
+        quantity: regularUnits,
+        unit_price: baseUnitPriceCents / 100,
+        currency_id: 'BRL',
+      });
+    }
+    if (discountedUnits > 0) {
+      entries.push({
+        id: String(line.productId),
+        title: line.name,
+        quantity: discountedUnits,
+        unit_price: (baseUnitPriceCents - 1) / 100,
+        currency_id: 'BRL',
+      });
+    }
+    return entries;
+  });
+
+  if (shippingCents > 0) {
+    items.push({
+      id: 'shipping',
+      title: 'Frete',
+      quantity: 1,
+      unit_price: shippingCents / 100,
+      currency_id: 'BRL',
+    });
+  }
+  return items;
+}
+
 export function verifyMercadoPagoSignature(input: {
   paymentId: string;
   requestId: string;

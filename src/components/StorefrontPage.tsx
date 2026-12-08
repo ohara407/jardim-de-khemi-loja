@@ -127,6 +127,41 @@ export function StorefrontPage({ isDark, onToggleTheme }: StorefrontPageProps) {
     trackFunnel('page_view');
   }, [fetchCatalog, trackFunnel]);
 
+  useEffect(() => {
+    if (!receipt || !['Aguardando PIX', 'Checkout Mercado Pago'].includes(receipt.status)) {
+      return;
+    }
+
+    let active = true;
+    let timer: number | undefined;
+    const orderCode = receipt.orderCode;
+    const pollStatus = async () => {
+      try {
+        const response = await fetch(`/api/orders/${encodeURIComponent(orderCode)}`, {
+          cache: 'no-store',
+        });
+        if (response.ok) {
+          const data = (await response.json()) as { orderCode: string; status: string };
+          if (active && data.orderCode === orderCode) {
+            setReceipt((current) =>
+              current?.orderCode === orderCode ? { ...current, status: data.status } : current
+            );
+          }
+          if (!['Aguardando PIX', 'Checkout Mercado Pago'].includes(data.status)) return;
+        }
+      } catch {
+        // A later poll retries transient network errors.
+      }
+      if (active) timer = window.setTimeout(pollStatus, 5000);
+    };
+
+    timer = window.setTimeout(pollStatus, 5000);
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [receipt?.orderCode, receipt?.status]);
+
   const filteredProducts = useMemo(() => {
     if (selectedCategory === 'Todos') return products;
     return products.filter((p) => p.category === selectedCategory);

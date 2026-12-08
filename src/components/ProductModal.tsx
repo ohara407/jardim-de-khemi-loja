@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Plus, X } from 'lucide-react';
-import { PRODUCT_IMAGE_MAP } from '../data/assetMap';
+import { getProductImage } from '../data/assetMap';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import type { Product } from '../types';
 import { formatBRL } from '../utils/format';
@@ -20,7 +20,7 @@ export function ProductModal({
   useDialogFocus(dialogRef, Boolean(product), onClose);
 
   if (!product) return null;
-  const imgSrc = PRODUCT_IMAGE_MAP[product.imageKey];
+  const imgSrc = getProductImage(product);
 
   return (
     <div

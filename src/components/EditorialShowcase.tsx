@@ -1,5 +1,5 @@
 import { Eye, Plus } from 'lucide-react';
-import { EDEN_CONSERVATORY_IMAGE, PRODUCT_IMAGE_MAP } from '../data/assetMap';
+import { EDEN_CONSERVATORY_IMAGE, getProductImage } from '../data/assetMap';
 import type { Product } from '../types';
 import { formatBRL } from '../utils/format';
 
@@ -26,7 +26,7 @@ export function EditorialShowcase({
 
   if (!selectedProduct) return null;
 
-  const imgSrc = PRODUCT_IMAGE_MAP[selectedProduct.imageKey] ?? EDEN_CONSERVATORY_IMAGE;
+  const imgSrc = getProductImage(selectedProduct) || EDEN_CONSERVATORY_IMAGE;
   const outOfStock = selectedProduct.stock <= 0;
 
   return (

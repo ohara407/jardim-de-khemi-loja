@@ -37,6 +37,7 @@ export interface Product {
   terpenes: string;
   description: string;
   imageKey: ImageKey;
+  imageUrl?: string;
   modelType: Model3DType;
   featured: boolean;
   sortOrder: number;
@@ -100,6 +101,7 @@ export interface OrderReceipt {
   paymentMethod: PaymentMethod;
   status: string;
   pixCode?: string;
+  pixFallback?: boolean;
   pixKeyConfigured?: boolean;
   mercadoPagoRef?: string;
   mercadoPagoUrl?: string;
