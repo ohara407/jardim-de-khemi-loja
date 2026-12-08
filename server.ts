@@ -392,7 +392,7 @@ async function createMercadoPagoPixPayment(params: {
   return { paymentId, pixCode };
 }
 
-async function startServer() {
+export async function createApp(): Promise<express.Express> {
   if (process.env.NODE_ENV === 'production' && APP_MODE === 'full') {
     throw new Error('APP_MODE deve ser storefront ou admin em produção.');
   }
@@ -1159,7 +1159,7 @@ async function startServer() {
     next();
   });
 
-  if (isProd && APP_MODE === 'storefront') {
+  if (isProd && APP_MODE === 'storefront' && !process.env.VERCEL) {
     const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
     app.use((_req, res) => {
@@ -1177,21 +1177,27 @@ async function startServer() {
     });
   }
 
-  const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Jardim de Khemi server running on http://0.0.0.0:${PORT}`);
-  });
-  const shutdown = () => {
-    server.close(async () => {
-      await endDatabasePool();
-      process.exit(0);
-    });
-  };
-  process.once('SIGINT', shutdown);
-  process.once('SIGTERM', shutdown);
+  return app;
 }
 
-startServer().catch(async (error: unknown) => {
-  console.error('Server startup failed:', error);
-  await endDatabasePool().catch(() => undefined);
-  process.exitCode = 1;
-});
+if (!process.env.VERCEL) {
+  createApp()
+    .then((app) => {
+      const server = app.listen(PORT, '0.0.0.0', () => {
+        console.log(`Jardim de Khemi server running on http://0.0.0.0:${PORT}`);
+      });
+      const shutdown = () => {
+        server.close(async () => {
+          await endDatabasePool();
+          process.exit(0);
+        });
+      };
+      process.once('SIGINT', shutdown);
+      process.once('SIGTERM', shutdown);
+    })
+    .catch(async (error: unknown) => {
+      console.error('Server startup failed:', error);
+      await endDatabasePool().catch(() => undefined);
+      process.exitCode = 1;
+    });
+}
