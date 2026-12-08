@@ -11,8 +11,7 @@
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
-    "strict": true,
-    "types": ["node"]
+    "strict": true
   },
   "include": ["src", "server.ts", "vite.config.ts"]
 }
