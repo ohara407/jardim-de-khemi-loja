@@ -19,6 +19,7 @@ import {
   formatBRL,
   formatWhatsAppInput,
 } from '../utils/format';
+import { buildOrderFollowupWhatsAppUrl, isPaidOrderStatus } from '../utils/orderConfirmation';
 
 interface CounterBagPanelProps {
   products: Product[];
@@ -171,6 +172,91 @@ export function CounterBagPanel({
   };
 
   if (receipt) {
+    if (isPaidOrderStatus(receipt.status)) {
+      const followupUrl = buildOrderFollowupWhatsAppUrl(
+        receipt.orderCode,
+        receipt.customerWhatsapp
+      );
+
+      return (
+        <div className="space-y-4">
+          <section
+            role="status"
+            className="rounded-lg border border-[#174B2D]/25 dark:border-[#E8CC86]/30 bg-[#F0F4E9] dark:bg-[#17251A] p-5 space-y-3"
+          >
+            <div className="flex items-start gap-3 text-[#174B2D] dark:text-[#E8CC86]">
+              <CheckCircle2 className="w-6 h-6 shrink-0 mt-0.5" />
+              <h3 className="font-serif text-xl font-semibold leading-snug">
+                Pagamento confirmado · Sua preparação está reservada
+              </h3>
+            </div>
+            <p className="text-sm leading-relaxed text-[#2E4033] dark:text-[#D2DED1]">
+              Seu lote já foi separado. O envio será feito em embalagem 100% neutra e discreta,
+              sem identificação externa. O código de rastreio será enviado diretamente no
+              WhatsApp informado.
+            </p>
+          </section>
+
+          <div className="rounded-md border border-[#101D14]/15 dark:border-[#E8CC86]/25 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold uppercase tracking-wide text-[#2E4033] dark:text-[#C7D4C9]">
+                Pedido
+              </span>
+              <span className="font-mono text-lg font-bold text-[#6A4B12] dark:text-[#E8CC86]">
+                {receipt.orderCode}
+              </span>
+            </div>
+            <div className="border-t border-[#101D14]/12 dark:border-[#E8CC86]/20 pt-3 space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#2E4033] dark:text-[#C7D4C9]">
+                Itens pagos
+              </p>
+              {receipt.items.map((item) => (
+                <div
+                  key={item.productId}
+                  className="flex justify-between gap-3 text-sm text-[#101D14] dark:text-[#F5F2EA]"
+                >
+                  <span className="min-w-0">
+                    {item.quantity}x {item.name}
+                  </span>
+                  <span className="font-mono shrink-0">{formatBRL(item.lineTotalCents)}</span>
+                </div>
+              ))}
+              <div className="flex justify-between gap-3 border-t border-[#101D14]/12 dark:border-[#E8CC86]/20 pt-2 font-semibold">
+                <span>Total pago</span>
+                <span className="font-mono">{formatBRL(receipt.totalCents)}</span>
+              </div>
+            </div>
+          </div>
+
+          {followupUrl ? (
+            <a
+              href={followupUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full min-h-[50px] rounded-md bg-[#174B2D] hover:bg-[#123D24] text-[#FAF7F0] font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Acompanhar entrega no WhatsApp</span>
+            </a>
+          ) : (
+            <p role="alert" className="text-sm text-[#8E241A] dark:text-[#F49B92]">
+              Não foi possível criar o link do WhatsApp. Confira o número informado no pedido.
+            </p>
+          )}
+
+          {onResetReceipt && (
+            <button
+              type="button"
+              onClick={onResetReceipt}
+              className="w-full min-h-[44px] rounded-md border border-[#101D14]/25 dark:border-[#E8CC86]/30 text-sm font-semibold hover:border-[#6A4B12] dark:hover:border-[#E8CC86] transition-colors"
+            >
+              Voltar à loja
+            </button>
+          )}
+        </div>
+      );
+    }
+
     return (
       <div className="space-y-4">
         <div className="pb-3 border-b border-[#101D14]/15 dark:border-[#E8CC86]/25 space-y-1.5">

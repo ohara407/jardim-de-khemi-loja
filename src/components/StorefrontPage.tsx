@@ -22,6 +22,11 @@ import { EditorialShowcase } from './EditorialShowcase';
 import { ProductCard } from './ProductCard';
 import { ProductModal } from './ProductModal';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import {
+  cacheMercadoPagoReceipt,
+  clearMercadoPagoReceipt,
+  restoreMercadoPagoReceipt,
+} from '../utils/orderConfirmation';
 
 interface StorefrontPageProps {
   isDark: boolean;
@@ -128,6 +133,60 @@ export function StorefrontPage({ isDark, onToggleTheme }: StorefrontPageProps) {
   }, [fetchCatalog, trackFunnel]);
 
   useEffect(() => {
+    const url = new URL(window.location.href);
+    const params = url.searchParams;
+    const orderCode = params.get('order') ?? params.get('external_reference');
+    const isApprovedReturn =
+      params.get('payment') === 'success' ||
+      ['status', 'collection_status', 'payment_status'].some(
+        (key) => params.get(key)?.toLowerCase() === 'approved'
+      );
+    if (!orderCode || !/^KHM-[A-Z0-9]+-[A-F0-9]{6}$/.test(orderCode) || !isApprovedReturn) {
+      return;
+    }
+
+    try {
+      const savedReceipt = restoreMercadoPagoReceipt(orderCode, window.localStorage);
+      if (savedReceipt) {
+        setReceipt(savedReceipt);
+        void fetch(`/api/orders/${encodeURIComponent(orderCode)}`, { cache: 'no-store' })
+          .then(async (response) => {
+            if (!response.ok) return;
+            const data = (await response.json()) as { orderCode: string; status: string };
+            if (data.orderCode === orderCode) {
+              setReceipt((current) =>
+                current?.orderCode === orderCode
+                  ? { ...current, status: data.status }
+                  : current
+              );
+              if (!['Aguardando PIX', 'Checkout Mercado Pago'].includes(data.status)) {
+                clearMercadoPagoReceipt(orderCode, window.localStorage);
+              }
+            }
+          })
+          .catch(() => {
+            // The regular order poll retries if the immediate return check fails.
+          });
+      }
+    } catch {
+      // Storage restrictions should not block returning to the storefront.
+    } finally {
+      for (const key of [
+        'payment',
+        'order',
+        'external_reference',
+        'status',
+        'collection_status',
+        'payment_status',
+        'payment_id',
+      ]) {
+        params.delete(key);
+      }
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, []);
+
+  useEffect(() => {
     if (!receipt || !['Aguardando PIX', 'Checkout Mercado Pago'].includes(receipt.status)) {
       return;
     }
@@ -147,7 +206,14 @@ export function StorefrontPage({ isDark, onToggleTheme }: StorefrontPageProps) {
               current?.orderCode === orderCode ? { ...current, status: data.status } : current
             );
           }
-          if (!['Aguardando PIX', 'Checkout Mercado Pago'].includes(data.status)) return;
+          if (!['Aguardando PIX', 'Checkout Mercado Pago'].includes(data.status)) {
+            try {
+              clearMercadoPagoReceipt(orderCode, window.localStorage);
+            } catch {
+              // The receipt cache is optional and expires automatically.
+            }
+            return;
+          }
         }
       } catch {
         // A later poll retries transient network errors.
@@ -252,6 +318,11 @@ export function StorefrontPage({ isDark, onToggleTheme }: StorefrontPageProps) {
         throw new Error(errMsg);
       }
       setReceipt(data.receipt);
+      try {
+        cacheMercadoPagoReceipt(data.receipt, window.localStorage);
+      } catch {
+        // The current checkout still works if browser storage is unavailable.
+      }
       setCart([]);
       fetchCatalog();
       return data.receipt;

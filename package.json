@@ -12,7 +12,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/mercado-pago.test.ts tests/password.test.ts",
+    "test": "tsx --test tests/mercado-pago.test.ts tests/password.test.ts tests/order-confirmation.test.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "admin:create": "tsx scripts/create-admin.ts"
   },
