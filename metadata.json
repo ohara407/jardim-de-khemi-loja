@@ -1,0 +1,6 @@
+{
+  "name": "Jardim de Khemi — Boticário Botânico & Counter POS",
+  "description": "E-commerce mobile-first estilo Counter POS para a marca Jardim de Khemi com óleos íntimos, flores curadas em vidro UV, elixires, sais terpênicos e Live Rosin, checkout rápido via PIX/Mercado Pago/WhatsApp e painel /admin com SQLite.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

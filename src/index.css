@@ -1,0 +1,129 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-serif: "Lora", Georgia, serif;
+    --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    min-height: 100dvh;
+  }
+
+  h1, h2, h3, .font-serif {
+    font-family: var(--font-serif);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #7C5B18;
+    outline-offset: 2px;
+  }
+
+  .dark :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline-color: #E8CC86;
+  }
+}
+
+/* Architectural apothecary card surface — clean hairline frame, zero glossy AI sheen */
+.apothecary-card {
+  position: relative;
+  overflow: hidden;
+  background-color: #ffffff;
+  border: 1px solid rgba(16, 29, 20, 0.14);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark .apothecary-card {
+  background-color: #121D16;
+  border: 1px solid rgba(232, 204, 134, 0.22);
+}
+
+.apothecary-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(106, 75, 18, 0.48);
+  box-shadow: 0 10px 24px -18px rgba(16, 29, 20, 0.28);
+}
+
+.dark .apothecary-card:hover {
+  border-color: rgba(232, 204, 134, 0.52);
+  box-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.72);
+}
+
+/* Living conservatory motion & sunlight drift (Compositor-only transform/opacity) */
+@keyframes eden-ken-burns {
+  0% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.09) translate3d(-1.5%, -1%, 0);
+  }
+  100% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes eden-sunlight {
+  0% {
+    opacity: 0.22;
+    transform: translate3d(-4%, -2%, 0) scale(1);
+  }
+  50% {
+    opacity: 0.42;
+    transform: translate3d(3%, 2%, 0) scale(1.06);
+  }
+  100% {
+    opacity: 0.22;
+    transform: translate3d(-4%, -2%, 0) scale(1);
+  }
+}
+
+.animate-eden-reel {
+  animation: eden-ken-burns 14s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform;
+}
+
+.eden-sunlight-drift {
+  background: radial-gradient(
+    75% 75% at 50% 28%,
+    rgba(245, 224, 163, 0.36) 0%,
+    rgba(232, 204, 134, 0.14) 42%,
+    rgba(11, 18, 14, 0) 76%
+  );
+  mix-blend-mode: screen;
+  animation: eden-sunlight 11s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .apothecary-card {
+    transition: none;
+  }
+  .apothecary-card:hover {
+    transform: none;
+  }
+  .animate-eden-reel,
+  .eden-sunlight-drift {
+    animation: none;
+  }
+}

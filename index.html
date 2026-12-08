@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jardim de Khemi — Boticário Botânico &amp; Infusões Artesanais</title>
+    <meta
+      name="description"
+      content="Jardim de Khemi: óleo de CBD 15 ml, óleo de massagem 30 ml, lubrificante botânico 10 ml e cachaças artesanais de jambu, cannabis e pimenta com canela."
+    />
+    <meta property="og:title" content="Jardim de Khemi — Boticário Botânico &amp; Infusões Artesanais" />
+    <meta
+      property="og:description"
+      content="Boticário botânico mobile-first estilo Counter POS com checkout direto em 2 campos via PIX, Mercado Pago e WhatsApp."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('botanica_theme');
+          if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#F7F4EC] text-[#101D14] dark:bg-[#0B120E] dark:text-[#F5F2EA] antialiased selection:bg-[#8A651E]/25">
+    <div id="root"></div>
+    <script type="module" src="/src/storefront.tsx"></script>
+  </body>
+</html>
