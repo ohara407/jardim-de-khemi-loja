@@ -2,7 +2,6 @@ import express from 'express';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import helmet from 'helmet';
-import { createServer as createViteServer } from 'vite';
 import { hashPassword, verifyScryptPassword } from './src/auth/password.ts';
 import { verifyMercadoPagoSignature } from './src/payments/mercado-pago.ts';
 import {
@@ -1166,6 +1165,7 @@ export async function createApp(): Promise<express.Express> {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   } else if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
