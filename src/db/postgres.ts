@@ -99,7 +99,12 @@ export async function initializeDatabase(): Promise<void> {
         applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `);
-    for (const version of ['001_initial', '002_customer_email', '003_product_image_url']) {
+    for (const version of [
+      '001_initial',
+      '002_customer_email',
+      '003_product_image_url',
+      '004_catalogo_aprovado',
+    ]) {
       const migration = await client.query('SELECT 1 FROM schema_migrations WHERE version = $1', [
         version,
       ]);
@@ -114,8 +119,8 @@ export async function initializeDatabase(): Promise<void> {
   const products = [
     {
       slug: 'oleo-de-cbd-15ml',
-      name: 'Óleo de CBD',
-      subtitle: 'Elixir Sublingual de Alta Pureza · Vidro Violeta 15 ml',
+      name: 'Néctar Kush',
+      subtitle: 'Óleo de CBD · 15 ml',
       category: 'Óleos & CBD',
       price: 12000,
       stock: 1,
@@ -127,14 +132,14 @@ export async function initializeDatabase(): Promise<void> {
       volume: '15 ml · Conta-Gotas UV',
       terpenes: 'Mirceno · Linalol · Beta-Cariofileno',
       description:
-        'Extraído em pequeno lote e preservado em vidro biofotônico para proteger os fitoativos da luz. Gotas douradas de textura aveludada voltadas ao equilíbrio, calma corporal e descanso profundo.',
+        'A essência da matéria em sua forma mais concentrada. Néctar Kush integra a pesquisa botânica do Jardim de Khemi, explorando os fitocanabinoides em uma composição de base oleosa.',
       image: 'elixir_oil',
       model: 'dropper',
     },
     {
       slug: 'oleo-de-massagem-30ml',
-      name: 'Massagem',
-      subtitle: 'Óleo Botânico Corporal Aquecedor · 30 ml',
+      name: 'Toque de Khemi',
+      subtitle: 'Óleo de massagem · 30 ml',
       category: 'Massagem',
       price: 7000,
       stock: 1,
@@ -146,14 +151,14 @@ export async function initializeDatabase(): Promise<void> {
       volume: '30 ml · Frasco Dosador Âmbar',
       terpenes: 'Neroli · Cedro · Lavanda Fina',
       description:
-        'Mistura sedosa de óleos vegetais prensados a frio e botânicos aromáticos em frasco de 30 ml. Deslizamento prolongado sem residuo pegajoso, ideal para rituais de relaxamento muscular e conexão.',
+        'O cuidado começa pelo toque. Composição oleosa desenvolvida para acompanhar massagens e momentos de cuidado corporal, com inspiração na relação ancestral entre mãos, óleos e matéria viva.',
       image: 'massage_elixir',
       model: 'pump',
     },
     {
       slug: 'lubri-10ml',
-      name: 'Lubri',
-      subtitle: 'Sérum Íntimo Sensorial Natural · 10 ml',
+      name: 'Seiva de Jambu',
+      subtitle: 'Lubrificante botânico · 10 ml',
       category: 'Lubrificantes',
       price: 6000,
       stock: 1,
@@ -163,16 +168,35 @@ export async function initializeDatabase(): Promise<void> {
       batch: 'KHM-LUB-10',
       ratio: 'Botânico Íntimo',
       volume: '10 ml · Conta-Gotas de Precisão',
-      terpenes: 'Jasmim · Camomila · Extratos Suaves',
+      terpenes: 'Óleo de coco · Jambu concentrado',
       description:
-        'Formulação íntima minimalista em frasco esmeralda de 10 ml para máximo conforto, lubrificação natural e estímulo tátil delicado com absorção limpa e toque sedoso.',
+        'Da exuberância da flora brasileira nasce uma investigação sobre o toque e a sensorialidade. Composição com óleo de coco, jambu concentrado e fitocanabinoides. Base oleosa: não compatível com preservativos de látex.',
+      image: 'lubri_oil',
+      model: 'dropper',
+    },
+    {
+      slug: 'ouro-liquido-10ml',
+      name: 'Ouro Líquido',
+      subtitle: 'Preparação oleosa botânica · 10 ml',
+      category: 'Lubrificantes',
+      price: 6000,
+      stock: 5,
+      bottles: 10,
+      restock: 10,
+      badge: '10 ml',
+      batch: 'KHM-ORO-10',
+      ratio: 'Infusão botânica',
+      volume: '10 ml · Frasco Oleoso',
+      terpenes: 'Pussy Kush · Fitocanabinoides',
+      description:
+        'Uma composição que reúne diferentes expressões da pesquisa botânica do Jardim de Khemi. Óleo de coco purificado e fitocanabinoides. Base oleosa: não compatível com preservativos de látex.',
       image: 'lubri_oil',
       model: 'dropper',
     },
     {
       slug: 'cachaca-jambu-200ml',
-      name: 'Cachaça Jambu',
-      subtitle: 'Infusão Amazônica de Flor de Jambu · 200 ml',
+      name: 'Jardim Elétrico',
+      subtitle: 'Cachaça de Jambu · 200 ml',
       category: 'Cachaças Artesanais',
       price: 3000,
       stock: 0,
@@ -184,14 +208,14 @@ export async function initializeDatabase(): Promise<void> {
       volume: '200 ml · Garrafa Artesanal',
       terpenes: 'Espilantol · Notas Herbáceas Frescas',
       description:
-        'Aguardente artesanal descansada com flores selecionadas de jambu do Norte em garrafa de 200 ml. Entrega o tremor elétrico característico no paladar e final limpo e refrescante.',
+        'Uma expressão da flora brasileira em diálogo com a tradição da cachaça. Inspirada na singularidade do jambu, esta criação explora sabores e sensações da biodiversidade brasileira.',
       image: 'terpene_salts',
       model: 'salt_jar',
     },
     {
       slug: 'cachaca-jambu-cannabis-200ml',
-      name: 'Cachaça Jambu + Cannabis',
-      subtitle: 'Blend Botânico Jambu & Terpenos · 200 ml',
+      name: 'Verde Arcano',
+      subtitle: 'Estudo de composição botânica · 200 ml',
       category: 'Cachaças Artesanais',
       price: 3000,
       stock: 4,
@@ -203,14 +227,14 @@ export async function initializeDatabase(): Promise<void> {
       volume: '200 ml · Garrafa Esmeralda',
       terpenes: 'Espilantol · Limoneno · Pineno Herbal',
       description:
-        'Edição autoral do Jardim de Khemi unindo a vibração amazônica do jambu ao perfil aromático verde e resinoso de botânicos de cannabis em garrafa esmeralda de 200 ml.',
+        'Duas espécies, um universo de possibilidades. Estudo experimental do Jardim de Khemi sobre o encontro entre jambu e Cannabis.',
       image: 'uv_flower',
       model: 'uv_jar',
     },
     {
       slug: 'cachaca-pimenta-y-canela-200ml',
-      name: 'Cachaça Pimenta y Canela',
-      subtitle: 'Macerado Especiado & Termogênico · 200 ml',
+      name: 'Brasa Dourada',
+      subtitle: 'Cachaça de Pimenta e Canela · 200 ml',
       category: 'Cachaças Artesanais',
       price: 3000,
       stock: 10,
@@ -222,7 +246,7 @@ export async function initializeDatabase(): Promise<void> {
       volume: '200 ml · Garrafa Artesanal',
       terpenes: 'Capsaicina · Cinamaldeído · Cravo',
       description:
-        'Infusão quente e envolvente de cachaça de alambique macerada lentamente com pimenta selecionada e canela em rama. Sabor picante equilibrado pelo dulçor amadeirado da especiaria.',
+        'O encontro entre o calor das especiarias e a tradição da cachaça brasileira. Pimenta e canela encontram a cachaça em uma investigação sobre aromas, contrastes e especiarias.',
       image: 'live_rosin',
       model: 'rosin_jar',
     },
