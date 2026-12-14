@@ -105,6 +105,7 @@ export async function initializeDatabase(): Promise<void> {
       '003_product_image_url',
       '004_catalogo_aprovado',
       '005_nome_marca',
+      '006_imagens_aprovadas',
     ]) {
       const migration = await client.query('SELECT 1 FROM schema_migrations WHERE version = $1', [
         version,
@@ -172,7 +173,7 @@ export async function initializeDatabase(): Promise<void> {
       terpenes: 'Óleo de coco · Jambu concentrado',
       description:
         'Da exuberância da flora brasileira nasce uma investigação sobre o toque e a sensorialidade. Composição com óleo de coco, jambu concentrado e fitocanabinoides. Base oleosa: não compatível com preservativos de látex.',
-      image: 'lubri_oil',
+      image: 'seiva_jambu',
       model: 'dropper',
     },
     {
@@ -191,7 +192,7 @@ export async function initializeDatabase(): Promise<void> {
       terpenes: 'Pussy Kush · Fitocanabinoides',
       description:
         'Uma composição que reúne diferentes expressões da pesquisa botânica de O Jardim de Khemi. Óleo de coco purificado e fitocanabinoides. Base oleosa: não compatível com preservativos de látex.',
-      image: 'lubri_oil',
+      image: 'ouro_liquido',
       model: 'dropper',
     },
     {

@@ -15,6 +15,8 @@ export type Model3DType =
 export type ImageKey =
   | 'elixir_oil'
   | 'lubri_oil'
+  | 'seiva_jambu'
+  | 'ouro_liquido'
   | 'uv_flower'
   | 'massage_elixir'
   | 'terpene_salts'

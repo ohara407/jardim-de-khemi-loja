@@ -575,9 +575,19 @@ export function StorefrontPage({ isDark, onToggleTheme }: StorefrontPageProps) {
             <p className="font-serif text-sm font-medium text-[#101D14] dark:text-[#F5F2EA]">
               {storeConfig.brandName} <span aria-hidden="true">·</span> Conservatório &amp; Boticário Íntimo
             </p>
-            <p className="font-mono font-medium">
-              Cupom VERDE10 <span aria-hidden="true">·</span> PIX 5% OFF <span aria-hidden="true">·</span> Frete Grátis acima de {formatBRL(storeConfig.freeShippingMinCents)}
-            </p>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+              <p className="font-mono font-medium">
+                Cupom VERDE10 <span aria-hidden="true">·</span> PIX 5% OFF <span aria-hidden="true">·</span> Frete Grátis acima de {formatBRL(storeConfig.freeShippingMinCents)}
+              </p>
+              <a
+                href="https://rustdesk.com/download/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] px-4 rounded-md border border-[#101D14]/25 dark:border-[#E8CC86]/35 text-[#101D14] dark:text-[#F5F2EA] font-semibold inline-flex items-center justify-center hover:border-[#6A4B12] dark:hover:border-[#E8CC86] transition-colors"
+              >
+                Baixar RustDesk para suporte
+              </a>
+            </div>
           </footer>
         </main>
 

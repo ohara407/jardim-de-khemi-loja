@@ -1044,6 +1044,8 @@ export async function createApp(): Promise<express.Express> {
   const ALLOWED_IMAGE_KEYS = new Set<ImageKey>([
     'elixir_oil',
     'lubri_oil',
+    'seiva_jambu',
+    'ouro_liquido',
     'uv_flower',
     'massage_elixir',
     'terpene_salts',
