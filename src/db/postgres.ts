@@ -104,6 +104,7 @@ export async function initializeDatabase(): Promise<void> {
       '002_customer_email',
       '003_product_image_url',
       '004_catalogo_aprovado',
+      '005_nome_marca',
     ]) {
       const migration = await client.query('SELECT 1 FROM schema_migrations WHERE version = $1', [
         version,
@@ -132,7 +133,7 @@ export async function initializeDatabase(): Promise<void> {
       volume: '15 ml · Conta-Gotas UV',
       terpenes: 'Mirceno · Linalol · Beta-Cariofileno',
       description:
-        'A essência da matéria em sua forma mais concentrada. Néctar Kush integra a pesquisa botânica do Jardim de Khemi, explorando os fitocanabinoides em uma composição de base oleosa.',
+        'A essência da matéria em sua forma mais concentrada. Néctar Kush integra a pesquisa botânica de O Jardim de Khemi, explorando os fitocanabinoides em uma composição de base oleosa.',
       image: 'elixir_oil',
       model: 'dropper',
     },
@@ -189,7 +190,7 @@ export async function initializeDatabase(): Promise<void> {
       volume: '10 ml · Frasco Oleoso',
       terpenes: 'Pussy Kush · Fitocanabinoides',
       description:
-        'Uma composição que reúne diferentes expressões da pesquisa botânica do Jardim de Khemi. Óleo de coco purificado e fitocanabinoides. Base oleosa: não compatível com preservativos de látex.',
+        'Uma composição que reúne diferentes expressões da pesquisa botânica de O Jardim de Khemi. Óleo de coco purificado e fitocanabinoides. Base oleosa: não compatível com preservativos de látex.',
       image: 'lubri_oil',
       model: 'dropper',
     },
@@ -227,7 +228,7 @@ export async function initializeDatabase(): Promise<void> {
       volume: '200 ml · Garrafa Esmeralda',
       terpenes: 'Espilantol · Limoneno · Pineno Herbal',
       description:
-        'Duas espécies, um universo de possibilidades. Estudo experimental do Jardim de Khemi sobre o encontro entre jambu e Cannabis.',
+        'Duas espécies, um universo de possibilidades. Estudo experimental de O Jardim de Khemi sobre o encontro entre jambu e Cannabis.',
       image: 'uv_flower',
       model: 'uv_jar',
     },
@@ -284,7 +285,7 @@ export async function initializeDatabase(): Promise<void> {
     }
 
     await client.query(
-      `INSERT INTO admin_settings(key, value) VALUES ('store_brand_name', 'Jardim de Khemi')
+      `INSERT INTO admin_settings(key, value) VALUES ('store_brand_name', 'O Jardim de Khemi')
        ON CONFLICT (key) DO NOTHING`
     );
   });
@@ -431,7 +432,7 @@ export async function createProductAdmin(input: {
         input.category,
         input.volumeLabel.trim().slice(0, 48),
         'Botânico Natural',
-        (input.description || 'Preparação artesanal Jardim de Khemi em pequeno lote.').trim().slice(
+        (input.description || 'Preparação artesanal de O Jardim de Khemi em pequeno lote.').trim().slice(
           0,
           600
         ),
@@ -794,10 +795,10 @@ async function readStoreSettings(queryable: Pick<PoolClient, 'query'>): Promise<
   const free = Number(settings.get('store_free_shipping_cents'));
   const shipping = Number(settings.get('store_standard_shipping_cents'));
   return {
-    brandName: settings.get('store_brand_name') || 'Jardim de Khemi',
+    brandName: settings.get('store_brand_name') || 'O Jardim de Khemi',
     whatsappNumber: envWa || settings.get('store_whatsapp_number') || '',
     pixKey: envPix || settings.get('store_pix_key') || '',
-    pixReceiverName: settings.get('store_pix_receiver') || 'JARDIM DE KHEMI',
+    pixReceiverName: settings.get('store_pix_receiver') || 'O JARDIM DE KHEMI',
     pixCity: settings.get('store_pix_city') || 'SAO PAULO',
     mercadoPagoUrl: envUrl || settings.get('store_mercadopago_url') || '',
     freeShippingMinCents: Number.isFinite(free) && free >= 0 ? Math.round(free) : 25000,
@@ -829,7 +830,7 @@ export async function updateStoreSettings(
       await setSettingWith(
         client,
         'store_pix_receiver',
-        updates.pixReceiverName.trim().slice(0, 25) || 'JARDIM DE KHEMI'
+        updates.pixReceiverName.trim().slice(0, 25) || 'O JARDIM DE KHEMI'
       );
     }
     if (typeof updates.pixCity === 'string') {

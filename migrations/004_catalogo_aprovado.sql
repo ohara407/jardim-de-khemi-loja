@@ -7,7 +7,7 @@ UPDATE products SET
   thc_cbd_ratio = 'CBD Concentrado',
   volume_label = '15 ml · Conta-Gotas UV',
   terpenes = 'Mirceno · Linalol · Beta-Cariofileno',
-  description = 'A essência da matéria em sua forma mais concentrada. Néctar Kush integra a pesquisa botânica do Jardim de Khemi, explorando os fitocanabinoides em uma composição de base oleosa.',
+  description = 'A essência da matéria em sua forma mais concentrada. Néctar Kush integra a pesquisa botânica de O Jardim de Khemi, explorando os fitocanabinoides em uma composição de base oleosa.',
   image_key = 'elixir_oil',
   model_type = 'dropper',
   sort_order = 1,
@@ -54,7 +54,7 @@ INSERT INTO products (
   'ouro-liquido-10ml', 'Ouro Líquido', 'Preparação oleosa botânica · 10 ml',
   'Lubrificantes', 6000, 5, 10, 10, '10 ml', 'KHM-ORO-10',
   'Infusão botânica', '10 ml · Frasco Oleoso', 'Pussy Kush · Fitocanabinoides',
-  'Uma composição que reúne diferentes expressões da pesquisa botânica do Jardim de Khemi. Óleo de coco purificado e fitocanabinoides. Base oleosa: não compatível com preservativos de látex.',
+  'Uma composição que reúne diferentes expressões da pesquisa botânica de O Jardim de Khemi. Óleo de coco purificado e fitocanabinoides. Base oleosa: não compatível com preservativos de látex.',
   'lubri_oil', 'dropper', TRUE, 4
 ) ON CONFLICT (slug) DO UPDATE SET
   name = EXCLUDED.name,
@@ -72,5 +72,7 @@ INSERT INTO products (
   updated_at = NOW();
 
 UPDATE products SET name = 'Jardim Elétrico', subtitle = 'Cachaça de Jambu · 200 ml', category = 'Cachaças Artesanais', badge = '200 ml', coa_batch = 'KHM-JMB-200', thc_cbd_ratio = 'Flor de Jambu', volume_label = '200 ml · Garrafa Artesanal', terpenes = 'Espilantol · Notas Herbáceas Frescas', description = 'Uma expressão da flora brasileira em diálogo com a tradição da cachaça. Inspirada na singularidade do jambu, esta criação explora sabores e sensações da biodiversidade brasileira.', image_key = 'terpene_salts', model_type = 'salt_jar', sort_order = 5, updated_at = NOW() WHERE slug = 'cachaca-jambu-200ml';
-UPDATE products SET name = 'Verde Arcano', subtitle = 'Estudo de composição botânica · 200 ml', category = 'Cachaças Artesanais', badge = '200 ml', coa_batch = 'KHM-JMC-200', thc_cbd_ratio = 'Jambu + Cannabis', volume_label = '200 ml · Garrafa Esmeralda', terpenes = 'Espilantol · Limoneno · Pineno Herbal', description = 'Duas espécies, um universo de possibilidades. Estudo experimental do Jardim de Khemi sobre o encontro entre jambu e Cannabis.', image_key = 'uv_flower', model_type = 'uv_jar', sort_order = 6, updated_at = NOW() WHERE slug = 'cachaca-jambu-cannabis-200ml';
+UPDATE products SET name = 'Verde Arcano', subtitle = 'Estudo de composição botânica · 200 ml', category = 'Cachaças Artesanais', badge = '200 ml', coa_batch = 'KHM-JMC-200', thc_cbd_ratio = 'Jambu + Cannabis', volume_label = '200 ml · Garrafa Esmeralda', terpenes = 'Espilantol · Limoneno · Pineno Herbal', description = 'Duas espécies, um universo de possibilidades. Estudo experimental de O Jardim de Khemi sobre o encontro entre jambu e Cannabis.', image_key = 'uv_flower', model_type = 'uv_jar', sort_order = 6, updated_at = NOW() WHERE slug = 'cachaca-jambu-cannabis-200ml';
 UPDATE products SET name = 'Brasa Dourada', subtitle = 'Cachaça de Pimenta e Canela · 200 ml', category = 'Cachaças Artesanais', badge = '200 ml', coa_batch = 'KHM-PMC-200', thc_cbd_ratio = 'Pimenta & Canela', volume_label = '200 ml · Garrafa Artesanal', terpenes = 'Capsaicina · Cinamaldeído · Cravo', description = 'O encontro entre o calor das especiarias e a tradição da cachaça brasileira. Pimenta e canela encontram a cachaça em uma investigação sobre aromas, contrastes e especiarias.', image_key = 'live_rosin', model_type = 'rosin_jar', sort_order = 7, updated_at = NOW() WHERE slug = 'cachaca-pimenta-y-canela-200ml';
+INSERT INTO admin_settings(key, value) VALUES ('store_brand_name', 'O Jardim de Khemi')
+ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;

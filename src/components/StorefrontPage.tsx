@@ -62,7 +62,7 @@ const EDITORIAL_PILLARS = [
 export function StorefrontPage({ isDark, onToggleTheme }: StorefrontPageProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [storeConfig, setStoreConfig] = useState<PublicStoreConfig>({
-    brandName: 'Jardim de Khemi',
+    brandName: 'O Jardim de Khemi',
     freeShippingMinCents: FREE_SHIPPING_THRESHOLD_CENTS,
     standardShippingCents: STANDARD_SHIPPING_CENTS,
     hasWhatsapp: false,
@@ -419,7 +419,7 @@ export function StorefrontPage({ isDark, onToggleTheme }: StorefrontPageProps) {
               <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-8 order-2 lg:order-1">
                 <div className="space-y-4">
                   <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#6A4B12] dark:text-[#E8CC86]">
-                    Jardim de Khemi <span aria-hidden="true">·</span> Boticário Íntimo
+                    O Jardim de Khemi <span aria-hidden="true">·</span> Boticário Íntimo
                   </p>
                   <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold leading-[1.12] tracking-tight text-balance text-[#101D14] dark:text-[#F5F2EA]">
                     Botânica viva colhida para o despertar dos sentidos.
@@ -445,7 +445,7 @@ export function StorefrontPage({ isDark, onToggleTheme }: StorefrontPageProps) {
                 <div className="pt-5 border-t border-[#101D14]/12 dark:border-[#E8CC86]/20 flex items-center gap-3.5">
                   <img
                     src={BRAND_EMBLEM_IMAGE}
-                    alt="Emblema Jardim de Khemi"
+                    alt="Emblema O Jardim de Khemi"
                     referrerPolicy="no-referrer"
                     className="w-11 h-11 rounded-md object-cover border border-[#101D14]/15 dark:border-[#E8CC86]/30 shrink-0"
                   />
@@ -463,7 +463,7 @@ export function StorefrontPage({ isDark, onToggleTheme }: StorefrontPageProps) {
               <div className="lg:col-span-6 relative aspect-[16/10] lg:aspect-auto lg:min-h-[420px] overflow-hidden bg-[#0E1712] border-b lg:border-b-0 lg:border-l border-[#101D14]/12 dark:border-[#E8CC86]/20 order-1 lg:order-2">
                 <img
                   src={EDEN_CONSERVATORY_IMAGE}
-                  alt="Conservatório Jardim de Khemi banhado por luz da manhã"
+                  alt="Conservatório O Jardim de Khemi banhado por luz da manhã"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover animate-eden-reel"
                 />

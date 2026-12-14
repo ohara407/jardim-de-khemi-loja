@@ -63,7 +63,7 @@ export function BrandLogo({ compact = false }: BrandLogoProps) {
         <BrandEmblemSvg className={compact ? 'w-6 h-6' : 'w-7 h-7'} />
       </span>
       <span className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-[#101D14] dark:text-[#F5F2EA]">
-        Jardim de Khemi
+        O Jardim de Khemi
       </span>
     </span>
   );

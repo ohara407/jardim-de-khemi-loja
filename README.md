@@ -1,4 +1,4 @@
-# Jardim de Khemi — loja e API pública
+# O Jardim de Khemi — loja e API pública
 
 Este repositório contém somente a interface pública da loja e sua API de
 catálogo, checkout, métricas e webhook. O build usa exclusivamente

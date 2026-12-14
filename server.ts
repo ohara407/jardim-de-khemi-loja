@@ -199,7 +199,7 @@ function buildPixBrCode(params: {
   const merchantAccount = tlv('26', `${gui}${keyField}`);
 
   const amountStr = (params.amountCents / 100).toFixed(2);
-  const cleanName = stripDiacriticsAscii(params.receiverName, 25) || 'JARDIM DE KHEMI';
+  const cleanName = stripDiacriticsAscii(params.receiverName, 25) || 'O JARDIM DE KHEMI';
   const cleanCity = stripDiacriticsAscii(params.city, 15) || 'SAO PAULO';
   const cleanTxId = params.txId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 25) || 'KHM0001';
 
@@ -323,7 +323,7 @@ async function createMercadoPagoPreference(params: {
         email: params.customerEmail || undefined,
       },
       external_reference: params.orderCode,
-      statement_descriptor: 'JARDIM DE KHEMI',
+      statement_descriptor: 'O JARDIM DE KHEMI',
       notification_url: getMercadoPagoNotificationUrl(),
       back_urls: {
         success: `${STOREFRONT_URL}/?payment=success&order=${encodeURIComponent(params.orderCode)}`,
@@ -383,7 +383,7 @@ async function createMercadoPagoPixPayment(params: {
     },
     body: JSON.stringify({
       transaction_amount: Number((params.totalCents / 100).toFixed(2)),
-      description: `Pedido ${params.orderCode} · Jardim de Khemi`,
+      description: `Pedido ${params.orderCode} · O Jardim de Khemi`,
       payment_method_id: 'pix',
       payer: {
         email: params.customerEmail,
@@ -1284,7 +1284,7 @@ if (!process.env.VERCEL) {
   createApp()
     .then((app) => {
       const server = app.listen(PORT, '0.0.0.0', () => {
-        console.log(`Jardim de Khemi server running on http://0.0.0.0:${PORT}`);
+        console.log(`O Jardim de Khemi server running on http://0.0.0.0:${PORT}`);
       });
       const shutdown = () => {
         server.close(async () => {
